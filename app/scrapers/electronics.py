@@ -52,7 +52,7 @@ class ZapScraper:
                 "Accept-Language": "he-IL,he;q=0.9,en;q=0.8",
                 "Referer": "https://www.zap.co.il/",
             },
-            proxies={"all://": proxy_url} if proxy_url else None,
+            proxy=proxy_url,
         )
 
     async def search(self, query: str, max_results: int = 20) -> list[ElectronicsProduct]:
@@ -158,7 +158,7 @@ class KSPScraper:
                 "Referer": "https://ksp.co.il/",
                 "X-Requested-With": "XMLHttpRequest",
             },
-            proxies={"all://": proxy_url} if proxy_url else None,
+            proxy=proxy_url,
         )
 
     async def search(self, query: str, max_results: int = 20) -> list[ElectronicsProduct]:

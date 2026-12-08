@@ -146,8 +146,15 @@ async def search_products(request: Request):
     # חיפוש לפי קטגוריה
     products = await search_by_category(parsed)
 
+    def _to_dict(p):
+        if hasattr(p, "item_name"):
+            return {"name": p.item_name, "price": p.price, "store": p.store_name}
+        if hasattr(p, "name"):
+            return {"name": p.name, "price": p.price, "store": p.store_name}
+        return p if isinstance(p, dict) else p.__dict__
+
     recommendation = await query_parser.format_recommendation(
-        [p.__dict__ if hasattr(p, "__dict__") else p for p in products[:5]],
+        [_to_dict(p) for p in products[:5]],
         parsed
     )
 
