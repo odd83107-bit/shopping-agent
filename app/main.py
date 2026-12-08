@@ -6,7 +6,9 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, HTTPException, BackgroundTasks
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
+import os
 
 from app.config import get_settings
 from app.ai.query_parser import QueryParser
@@ -76,9 +78,17 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Serve static files
+_static_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static")
+if os.path.isdir(_static_dir):
+    app.mount("/static", StaticFiles(directory=_static_dir), name="static")
+
 
 @app.get("/")
 async def root():
+    index_path = os.path.join(_static_dir, "index.html")
+    if os.path.isfile(index_path):
+        return FileResponse(index_path, media_type="text/html")
     return {"status": "running", "message": "Shopping AI Agent פעיל!"}
 
 

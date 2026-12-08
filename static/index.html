@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shopping AI Agent 🛒</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      direction: rtl;
+    }
+    .hero {
+      background: linear-gradient(135deg, #1e40af 0%, #7c3aed 100%);
+      padding: 40px 20px 60px;
+      text-align: center;
+    }
+    .hero h1 { font-size: 2.4rem; font-weight: 800; margin-bottom: 8px; }
+    .hero p { font-size: 1.1rem; opacity: 0.85; }
+    .search-box {
+      background: white;
+      border-radius: 16px;
+      padding: 6px;
+      display: flex;
+      max-width: 680px;
+      margin: 28px auto 0;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    #query {
+      flex: 1;
+      border: none;
+      outline: none;
+      padding: 14px 18px;
+      font-size: 1.1rem;
+      border-radius: 12px;
+      direction: rtl;
+      color: #1e293b;
+    }
+    #searchBtn {
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 24px;
+      font-size: 1rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+    #searchBtn:hover { background: #1d4ed8; }
+    #searchBtn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .examples {
+      max-width: 680px;
+      margin: 16px auto 0;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .example-chip {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: white;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .example-chip:hover { background: rgba(255,255,255,0.25); }
+    .container { max-width: 900px; margin: 0 auto; padding: 32px 20px; }
+    #status {
+      text-align: center;
+      padding: 20px;
+      font-size: 1rem;
+      color: #94a3b8;
+    }
+    .spinner {
+      display: inline-block;
+      width: 20px; height: 20px;
+      border: 3px solid #334155;
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      vertical-align: middle;
+      margin-left: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #parsedInfo {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: none;
+    }
+    #parsedInfo h3 { font-size: 0.85rem; color: #64748b; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .parsed-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+    .tag span { color: #e2e8f0; font-weight: 600; }
+    #resultsCount { color: #64748b; font-size: 0.9rem; margin-bottom: 16px; }
+    .product-grid { display: grid; gap: 12px; }
+    .product-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.2s;
+    }
+    .product-card:hover { border-color: #2563eb; }
+    .product-card.best {
+      border-color: #16a34a;
+      background: #0d2b1a;
+    }
+    .best-badge {
+      display: inline-block;
+      background: #16a34a;
+      color: white;
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 20px;
+      margin-bottom: 4px;
+    }
+    .product-name { font-size: 1rem; font-weight: 600; color: #f1f5f9; margin-bottom: 4px; }
+    .product-store { font-size: 0.85rem; color: #64748b; }
+    .product-price {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #34d399;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .product-price.no-price { font-size: 0.85rem; color: #64748b; }
+    #recommendation {
+      background: linear-gradient(135deg, #1e3a5f 0%, #2d1b69 100%);
+      border: 1px solid #3b4fd8;
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 24px;
+    }
+    #recommendation h3 { color: #93c5fd; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+    #recommendation p { color: #e2e8f0; line-height: 1.7; }
+    .error-msg {
+      background: #2d1818;
+      border: 1px solid #7f1d1d;
+      color: #fca5a5;
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>🛒 Shopping AI Agent</h1>
+  <p>חפש מוצרים בעברית - נשווה מחירים מכל הסופרמרקטים</p>
+  <div class="search-box">
+    <input id="query" type="text" placeholder="חלב תנובה 3%, אייפון 15, מקרר עד 3000 שקל..." />
+    <button id="searchBtn" onclick="doSearch()">🔍 חפש</button>
+  </div>
+  <div class="examples">
+    <span class="example-chip" onclick="setQuery('חלב 3% תנובה')">חלב 3% תנובה</span>
+    <span class="example-chip" onclick="setQuery('לחם אחיד')">לחם אחיד</span>
+    <span class="example-chip" onclick="setQuery('קוטג׳ 5%')">קוטג׳ 5%</span>
+    <span class="example-chip" onclick="setQuery('שמן זית')">שמן זית</span>
+    <span class="example-chip" onclick="setQuery('ביצים L')">ביצים L</span>
+  </div>
+</div>
+
+<div class="container">
+  <div id="status"></div>
+  <div id="parsedInfo">
+    <h3>🧠 AI הבין את החיפוש</h3>
+    <div class="parsed-tags" id="parsedTags"></div>
+  </div>
+  <div id="resultsCount"></div>
+  <div class="product-grid" id="results"></div>
+  <div id="recommendation"></div>
+</div>
+
+<script>
+  document.getElementById('query').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doSearch();
+  });
+
+  function setQuery(text) {
+    document.getElementById('query').value = text;
+    doSearch();
+  }
+
+  async function doSearch() {
+    const query = document.getElementById('query').value.trim();
+    if (!query) return;
+
+    const btn = document.getElementById('searchBtn');
+    btn.disabled = true;
+    document.getElementById('status').innerHTML = `<span class="spinner"></span> מחפש: <strong>${query}</strong>`;
+    document.getElementById('parsedInfo').style.display = 'none';
+    document.getElementById('results').innerHTML = '';
+    document.getElementById('resultsCount').textContent = '';
+    document.getElementById('recommendation').innerHTML = '';
+
+    try {
+      const resp = await fetch('/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query })
+      });
+
+      if (!resp.ok) {
+        const err = await resp.json();
+        throw new Error(err.detail || 'שגיאה בשרת');
+      }
+
+      const data = await resp.json();
+      document.getElementById('status').textContent = '';
+
+      // Show parsed info
+      const parsed = data.parsed;
+      if (parsed) {
+        const tags = [];
+        if (parsed.product_type) tags.push(`<div class="tag">מוצר: <span>${parsed.product_type}</span></div>`);
+        if (parsed.category) tags.push(`<div class="tag">קטגוריה: <span>${parsed.category}</span></div>`);
+        if (parsed.max_price) tags.push(`<div class="tag">תקציב מקסימלי: <span>₪${parsed.max_price}</span></div>`);
+        if (parsed.features && parsed.features.length) tags.push(`<div class="tag">תכונות: <span>${parsed.features.join(', ')}</span></div>`);
+        if (tags.length) {
+          document.getElementById('parsedTags').innerHTML = tags.join('');
+          document.getElementById('parsedInfo').style.display = 'block';
+        }
+      }
+
+      const products = data.products || [];
+      document.getElementById('resultsCount').textContent =
+        products.length ? `נמצאו ${data.results_count} תוצאות` : '';
+
+      if (!products.length) {
+        document.getElementById('results').innerHTML =
+          `<div class="error-msg">😔 לא נמצאו תוצאות עבור "${query}"<br>נסה מילות חיפוש אחרות</div>`;
+      } else {
+        document.getElementById('results').innerHTML = products.map((p, i) => {
+          const isFirst = i === 0 && p.price > 0;
+          const priceHtml = p.price > 0
+            ? `<div class="product-price">₪${p.price.toFixed(2)}</div>`
+            : `<div class="product-price no-price">ללא מחיר</div>`;
+          return `
+            <div class="product-card ${isFirst ? 'best' : ''}">
+              <div>
+                ${isFirst ? '<span class="best-badge">✅ הכי זול</span><br>' : ''}
+                <div class="product-name">${p.name}</div>
+                <div class="product-store">📦 ${p.store}</div>
+              </div>
+              ${priceHtml}
+            </div>`;
+        }).join('');
+      }
+
+      // Recommendation
+      if (data.recommendation) {
+        document.getElementById('recommendation').innerHTML =
+          `<h3>🤖 המלצת AI</h3><p>${data.recommendation.replace(/\n/g, '<br>')}</p>`;
+      }
+
+    } catch (err) {
+      document.getElementById('status').innerHTML =
+        `<div class="error-msg">❌ שגיאה: ${err.message}</div>`;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+</script>
+</body>
+</html>
