@@ -131,12 +131,12 @@ async def search_products(request: Request):
     if not query_text:
         raise HTTPException(status_code=400, detail="query is required")
 
-    parsed = query_parser.parse(query_text)
+    parsed = await query_parser.parse(query_text)
 
     # חיפוש לפי קטגוריה
     products = await search_by_category(parsed)
 
-    recommendation = query_parser.format_recommendation(
+    recommendation = await query_parser.format_recommendation(
         [p.__dict__ if hasattr(p, "__dict__") else p for p in products[:5]],
         parsed
     )
@@ -172,7 +172,7 @@ async def process_shopping_query(phone: str, query: str):
         await whatsapp.send_text(phone, f"⏳ מחפש עבורך: *{query}*\nרגע אחד...")
 
         # פרסר שאילתה
-        parsed = query_parser.parse(query)
+        parsed = await query_parser.parse(query)
         logger.info(f"Parsed query: {parsed}")
 
         # חיפוש לפי קטגוריה
@@ -209,7 +209,7 @@ async def process_shopping_query(phone: str, query: str):
             return
 
         # המלצת AI
-        recommendation = query_parser.format_recommendation(products_dicts, parsed)
+        recommendation = await query_parser.format_recommendation(products_dicts, parsed)
 
         # שמור חיפוש ב-Supabase
         await db.save_search(phone, query, len(products_dicts))
