@@ -1,9 +1,9 @@
 .env
 __pycache__/
 *.pyc
+*.pyo
 .pytest_cache/
 venv/
-*.egg-info/
-dist/
-build/
-.DS_Store
+.venv/
+*.db
+shopping.db

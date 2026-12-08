@@ -10,7 +10,7 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"
+GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
 
 
 @dataclass
@@ -27,27 +27,14 @@ class ParsedQuery:
 
 
 SYSTEM_PROMPT = """אתה מנוע חיפוש קניות ישראלי חכם.
-המשתמש שולח בקשת קנייה בעברית, ואתה מחלץ מידע.
-
-החזר JSON בלבד, ללא שום טקסט נוסף, ללא ```json```.
-
-פורמט:
-{
-  "product_type": "שם המוצר העיקרי",
-  "search_terms": ["מילות", "חיפוש"],
-  "max_price": null או מספר,
-  "min_price": null או מספר,
-  "brand": null או "שם מותג",
-  "features": ["תכונה1", "תכונה2"],
-  "category": "electronics" או "food" או "clothing" או "general",
-  "urgency": "fast" או "normal" או "flexible",
-  "quantity": 1
-}
-
+המשתמש שולח בקשת קנייה בעברית, ואתה מחלץ מידע מובנה.
+החזר JSON בלבד ללא הסברים ללא markdown:
+{"product_type":"שם המוצר","search_terms":["מילות","חיפוש"],"max_price":null,"min_price":null,"brand":null,"features":[],"category":"electronics","urgency":"normal","quantity":1}
+category יכול להיות: electronics, food, clothing, appliances, general
 דוגמאות:
-"מקרר שקט לדירה קטנה עד 3000 שקל" → category: "electronics", max_price: 3000
-"חלב 3% תנובה" → category: "food", brand: "תנובה"
-"אייפון 15" → category: "electronics", brand: "Apple"
+מקרר שקט לדירה קטנה עד 3000 שקל → category: appliances, max_price: 3000, features: [שקט]
+חלב 3% תנובה → category: food, brand: תנובה
+אייפון 15 → category: electronics, brand: Apple
 """
 
 

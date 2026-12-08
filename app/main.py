@@ -16,6 +16,7 @@ from app.scrapers.ivory import IvoryScraper
 from app.cache.manager import CacheManager
 from app.payments.cardcom import CardcomPayment
 from app.whatsapp.handler import WhatsAppHandler, parse_whatsapp_message
+from app.database import supabase_client as db
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -209,6 +210,9 @@ async def process_shopping_query(phone: str, query: str):
 
         # המלצת AI
         recommendation = query_parser.format_recommendation(products_dicts, parsed)
+
+        # שמור חיפוש ב-Supabase
+        await db.save_search(phone, query, len(products_dicts))
 
         # שלח תוצאות
         await whatsapp.send_product_results(
