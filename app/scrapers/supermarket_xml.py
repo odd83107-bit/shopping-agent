@@ -97,14 +97,15 @@ class SupermarketXMLScraper:
                 "https://prices.shufersal.co.il/FileObject/UpdateCategory",
                 params={"catID": "2", "storeId": "001", "catName": "null", "shopId": "null"},
             )
-            # חלץ כל קישורי blob.core.windows.net
-            urls = re.findall(
-                r'(https://pricesprodpublic\.blob\.core\.windows\.net/[^\s"&<]+\.gz[^\s"&<]*)',
+            # חלץ href="..." שמכיל Azure blob עם HTML entities
+            raw_urls = re.findall(
+                r'href="(https://pricesprodpublic\.blob\.core\.windows\.net/[^"]+\.gz[^"]*)"',
                 resp.text
             )
-            # נקה HTML entities
-            urls = [u.replace("&amp;", "&") for u in urls]
-            return urls[:3]  # מקסימום 3 חנויות כדי לא להאט
+            # decode HTML entities (&amp; → &, %xx → char)
+            from html import unescape
+            urls = [unescape(u) for u in raw_urls]
+            return urls[:3]  # מקסימום 3 חנויות
         except Exception as e:
             logger.error(f"Shufersal index error: {e}")
             return []
@@ -169,18 +170,78 @@ class SupermarketXMLScraper:
                 products.extend(r)
         return products
 
+    async def fetch_open_food_facts(self, search_term: str) -> list[Product]:
+        """
+        Open Food Facts - free global food database with Hebrew names.
+        Great for identifying products even without Israeli store prices.
+        """
+        products = []
+        try:
+            resp = await self.client.get(
+                "https://world.openfoodfacts.org/cgi/search.pl",
+                params={
+                    "search_terms": search_term,
+                    "json": "true",
+                    "lang": "he",
+                    "country": "israel",
+                    "page_size": "15",
+                    "action": "process",
+                },
+                timeout=20.0,
+            )
+            if resp.status_code != 200:
+                return products
+
+            for item in resp.json().get("products", []):
+                name = item.get("product_name_he") or item.get("product_name", "")
+                if not name:
+                    continue
+                brands = item.get("brands", "")
+                quantity = item.get("quantity", "")
+                display = name
+                if brands:
+                    display += f" - {brands}"
+                if quantity:
+                    display += f" ({quantity})"
+                products.append(Product(
+                    store_id="open_food_facts",
+                    store_name="Open Food Facts",
+                    item_code=item.get("code", ""),
+                    item_name=display,
+                    manufacturer_name=brands,
+                    manufacture_country=item.get("countries", ""),
+                    manufacturer_item_description=item.get("generic_name_he", ""),
+                    unit_qty=quantity,
+                    quantity=0.0,
+                    unit_of_measure="",
+                    is_weighted=False,
+                    quantity_in_package=1,
+                    price=0.0,
+                    unit_of_measure_price=0.0,
+                    allow_discount=True,
+                    item_status=1,
+                    category="food",
+                ))
+        except Exception as e:
+            logger.error(f"Open Food Facts error: {e}")
+        return products
+
     async def search_all_supermarkets(self, search_term: str) -> list[Product]:
         """מחפש במקביל בכל הסופרמרקטים"""
-        shufersal_task = self.fetch_shufersal_prices(search_term)
-        rami_levy_task = self.fetch_rami_levy_prices(search_term)
-        results = await asyncio.gather(shufersal_task, rami_levy_task, return_exceptions=True)
+        results = await asyncio.gather(
+            self.fetch_shufersal_prices(search_term),
+            self.fetch_rami_levy_prices(search_term),
+            self.fetch_open_food_facts(search_term),
+            return_exceptions=True,
+        )
 
         all_products = []
         for result in results:
             if isinstance(result, list):
                 all_products.extend(result)
 
-        all_products.sort(key=lambda p: p.price if p.price > 0 else float("inf"))
+        # Items with real prices first, then by price
+        all_products.sort(key=lambda p: (p.price == 0, p.price))
         return all_products
 
     async def close(self):
